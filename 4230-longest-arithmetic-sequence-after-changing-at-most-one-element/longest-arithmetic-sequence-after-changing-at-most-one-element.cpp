@@ -1,31 +1,55 @@
 class Solution {
 public:
     int longestArithmetic(vector<int>& nums) {
-        int n = nums.size();
-        vector<int> L(n, 1), R(n, 1);
-        for (int i = 1; i < n; i++) {
-            if (i >= 2 && nums[i] - nums[i - 1] == nums[i - 1] - nums[i - 2]) L[i] = L[i - 1] + 1;
-            else L[i] = 2;
+        const int N = static_cast<int>(nums.size());
+        const int* __restrict p = nums.data();
+
+        int res = 3, l = 0;
+        int prev = p[1];
+        int d = prev - p[0];
+
+        for (int r = 2; r < N; ++r) {
+            const int cur = p[r];
+            const int d2 = cur - prev;
+            if (d2 == d) {
+                prev = cur;
+                continue;
+            }
+
+            const int two_d = d + d;
+            if (r + 1 < N && (p[r + 1] - prev) == two_d) {
+                int i = r + 2;
+                int i_prev = p[r + 1];
+                while (i < N && p[i] - i_prev == d) {
+                    i_prev = p[i];
+                    ++i;
+                }
+                if (i - l > res) res = i - l;
+                if (i > r + 2) {
+                    l = r + 1;
+                    r = i - 1;
+                    prev = i_prev;
+                    if (N - l + 2 <= res) return res;
+                    continue;
+                }
+            } else if (l > 1 && (p[l] - p[l - 2]) == two_d) {
+                if (r - l + 2 > res) res = r - l + 2;
+            } else {
+                if (r - l + 1 > res) res = r - l + 1;
+            }
+
+            d = d2;
+            l = r - 1;
+            prev = cur;
+            if (N - l + 2 <= res) return res;
         }
-        for (int i = n - 2; i >= 0; i--) {
-            if (i + 2 < n && nums[i + 1] - nums[i] == nums[i + 2] - nums[i + 1]) R[i] = R[i + 1] + 1;
-            else R[i] = 2;
+
+        if (l > 1 && (p[l] - p[l - 2]) == d + d) {
+            if (N - l + 2 > res) res = N - l + 2;
+        } else {
+            const int tail = N - l + (l > 0);
+            if (tail > res) res = tail;
         }
-        int ans = 0;
-        for (int i = 0; i < n; i++) {
-            ans = max(ans, L[i]);
-            if (i >= 1) ans = max(ans, L[i - 1] + 1);
-            if (i + 1 < n) ans = max(ans, R[i + 1] + 1);
-        }
-        for (int i = 1; i + 1 < n; i++) {
-            int diff = nums[i + 1] - nums[i - 1];
-            if (diff & 1) continue;
-            int d = diff / 2;
-            int left = 1, right = 1;
-            if (i >= 2 && nums[i - 1] - nums[i - 2] == d) left = L[i - 1];
-            if (i + 2 < n && nums[i + 2] - nums[i + 1] == d) right = R[i + 1];
-            ans = max(ans, left + 1 + right);
-        }
-        return min(ans, n);
+        return res;
     }
 };
